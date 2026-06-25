@@ -1,90 +1,37 @@
 # DFU Ensemble Classifier
 
-Deep learning system for automated classification of **Infection** and **Ischaemia** in Diabetic Foot Ulcer (DFU) images. Uses an ensemble of 5 ResNet18 models with per-task threshold tuning.
+[![Streamlit App](https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?logo=streamlit)](https://dfu-ensemble-classifier-khh2c3a8946wqh32efkn4h.streamlit.app/)
 
-**Best Results (Exp7):** Infection F1=0.855, Ischaemia F1=0.824
+Deep learning system for classifying **Infection** and **Ischaemia** in Diabetic Foot Ulcer images using an ensemble of 5 ResNet18 models. Provides wound type (1–4) with suggestive treatment recommendations.
+
+**Best Results:** Infection F1=0.855, Ischaemia F1=0.824
 
 ---
 
 ## Overview
 
-Chronic wounds affect millions worldwide, with ~6.5 million patients in the US alone. Diabetic Foot Ulcers are among the most serious — 56% become infected, 20% of those lead to amputation. Patients with DFU and critical ischaemia face a ~40% three-year amputation rate. Timely and accurate assessment of infection and ischaemia is critical to prevent limb loss.
+Chronic wounds affect ~6.5 million patients in the US alone. Diabetic Foot Ulcers are among the most serious — 56% become infected, 20% lead to amputation. Patients with DFU and critical ischaemia face ~40% three-year amputation rate.
 
-Current manual wound assessment is time-intensive, inconsistent, and dependent on clinician expertise. This project automates DFU classification using deep learning:
+Current manual wound assessment is time-intensive and inconsistent. This project automates classification using deep learning:
 
 - **Infection** — bacterial invasion detected via visual signs (redness, purulent discharge, inflammation)
-- **Ischaemia** — inadequate blood supply detected via visual indicators (poor reperfusion, tissue necrosis, gangrenous toes)
+- **Ischaemia** — inadequate blood supply (poor reperfusion, tissue necrosis, gangrenous toes)
 
-A ResNet18 CNN is fine-tuned on the DFU dataset (Goyal et al. 2019) with patient-ID-disjoint splits. Five models are trained with different seeds and ensembled at inference to reduce prediction variance. Decision thresholds are tuned per task to maximise F1 score, compensating for class imbalance (ischaemia has 6:1 negative-to-positive ratio).
-
-### Objectives
-
-1. Classify wounds as infected or non-infected
-2. Classify wounds as ischaemic or non-ischaemic
-3. Provide a framework for AI-assisted wound assessment in clinical workflows
+ResNet18 fine-tuned on DFU dataset (Goyal et al. 2019) with patient-ID-disjoint splits. Five models ensembled at inference. Decision thresholds tuned per task to maximise F1.
 
 ---
 
-## Dataset & Limitations
+## Features
 
-The dataset (Goyal et al. 2019) originally contains **5,890 augmented images for infection** and **9,870 for ischaemia**. After removing rotated (`_R*`) and masked (`_M*`) variants and deduplicating by patient ID, only **1,447 unique images per task** remain — a small dataset for deep learning.
-
-Key issues:
-
-- **Low data volume** — 1,012 train images per task is far from ideal for fine-tuning 11M-parameter models
-- **Poor image quality** — many images are low-resolution, poorly lit, or contain obstructions
-- **Subtle visual differences** — infected vs non-infected and ischaemic vs non-ischaemic wounds often look nearly identical, making classification difficult even for human experts
-- **Clinical gold standard requires tests** — in practice, diagnosing infection requires blood tests (WBC, CRP) or wound cultures, and diagnosing ischaemia requires Doppler ultrasound, ankle-brachial pressure index (ABPI), or pulse palpation. Visual inspection alone is insufficient for definitive diagnosis
-
-In medical screening, **false negatives are far more dangerous than false positives** — a missed infection or ischaemia can lead to amputation or sepsis, while a false alarm triggers extra tests but no permanent harm. For this reason, models were saved by **highest recall** during training, prioritising catching positives over avoiding false alarms.
-
-**Best recall:** Infection 0.968 (4 missed out of 125 positives), Ischaemia 0.875 (4 missed out of 32).
+- **Dual classification** — predicts both infection and ischaemia from one image
+- **Wound typing** — 4-type matrix combining both predictions
+- **Treatment guidance** — dressing material, antibiotic, and surgical recommendations per type
+- **Test samples** — 40 pre-labelled images (10 per class) with ground truth comparison
+- **Upload or select** — use your own images or browse test samples
 
 ---
 
-This project is an **academic proof-of-concept**, not a production-ready clinical tool. The model should **not** be used for real medical decisions. Further improvements would require:
-
-- Larger, higher-quality datasets with confirmed diagnoses
-- Multi-modal inputs (combining images with patient history, vitals, lab results)
-- Clinical validation trials
-
----
-
-## Repository Contents
-
-```
-├── app.py                       # Streamlit web app
-├── models/                      # Pre-trained fp16 weights (5 seeds × 2 tasks)
-│   ├── infection_seed{42..46}_fp16.pt
-│   └── ischaemia_seed{42..46}_fp16.pt
-├── Test Images/                 # 40 labelled test samples (10 per class)
-│   ├── infection negative/
-│   ├── infection positive/
-│   ├── ischaemia negative/
-│   └── ischaemia positive/
-└── requirements.txt
-```
----
-
-## Usage
-
-### Live Demo
-
-Try the app: [dfu-ensemble-classifier.streamlit.app](https://dfu-ensemble-classifier-khh2c3a8946wqh32efkn4h.streamlit.app/)
-
-### Local
-
-```bash
-pip install -r requirements.txt
-streamlit run app.py
-```
-
-Upload foot ulcer image or pick from **40 labelled test samples** (10 per class). App runs ensemble inference (5 models per task) and displays:
-
-- **Assessment** — Infection/Ischaemia prediction with confidence, wound type (1–4), and ✅/❌ ground truth comparison for test samples
-- **Suggestive Treatment** — Recommended dressing material, antibiotics, and surgical procedure based on wound type
-
-### Wound Type Matrix
+## Wound Type Matrix
 
 | Type | Infection | Ischaemia |
 |:----:|:---------:|:---------:|
@@ -92,6 +39,96 @@ Upload foot ulcer image or pick from **40 labelled test samples** (10 per class)
 | 2 | Positive | Negative |
 | 3 | Negative | Positive |
 | 4 | Negative | Negative |
+
+## Suggestive Treatment (Prognosis)
+
+| Type | Wound Description | Dressing Material | Antibiotic | Surgical Procedure |
+|:----:|:-----------------|:------------------|:-----------|:-------------------|
+| 1 | Infected – Ischaemic wound | Foam, Alginate, Hydrofiber, Polymeric membrane | May or may not based on underlying cause | Find & treat underlying cause if necessary |
+| 2 | Infected – Non Ischaemic wound | Tulle, Hydrogel, Hydrocolloid, Silver dressing | Yes | Debridement may be needed |
+| 3 | Non Infected – Ischaemic wound | Alginate, Foam, Silver | Yes | Debridement may be needed |
+| 4 | Non Infected – Non Ischaemic wound | All types except silver, charcoal, special advanced | No | Ready for secondary wound closure. If small, continue dressing till heals |
+
+---
+
+## Results
+
+Threshold tuning was the highest-ROI change — no retraining, just moving the decision boundary. Ensemble further improved all metrics.
+
+| Exp | Change | Infection F1 | Ischaemia F1 |
+|-----|--------|:------------:|:------------:|
+| 1 | Baseline (random split, t=0.5) | 0.793 | 0.534 |
+| 2 | Patient-ID split + threshold tuning ✓ | 0.840 | 0.754 |
+| 3 | Freeze backbone ❌ | 0.819 | 0.727 |
+| 4 | Dropout(0.5) ❌ | 0.803 | 0.701 |
+| 5 | Focal Loss (γ=2.0) ❌ | 0.785 | 0.659 |
+| 6 | EfficientNet-B0 ❌ | 0.819 | 0.667 |
+| **7** | **5-model ensemble (seeds 42–46) ★** | **0.855** | **0.824** |
+
+### Best Configuration — Exp7
+
+| Task | Accuracy | Precision | Recall | F1 | AUC | Threshold |
+|------|:--------:|:---------:|:------:|:--:|:---:|:---------:|
+| Infection | 0.813 | 0.766 | **0.968** | **0.855** | **0.901** | ≥ 0.55 |
+| Ischaemia | 0.945 | 0.778 | **0.875** | **0.824** | **0.969** | ≥ 0.60 |
+
+Only 4 missed infections out of 125 and 4 missed ischaemia out of 32.
+
+---
+
+## How It Works
+
+| Decision | Choice | Rationale |
+|----------|--------|-----------|
+| Backbone | ResNet18 (11M params) | EfficientNet-B0 too small; full fine-tune needed for wound features |
+| Ensemble | 5 models (seeds 42–46) | Smooths overfitting; recall +2.4%, AUC +4.1% |
+| Threshold | Tuned per task (0.55 / 0.60) | Ischaemia 6:1 imbalance suppresses probabilities below 0.5 |
+| Loss | CrossEntropy (not Focal) | Focal + balanced sampler over-corrected, flooded FP |
+| Regularization | None (no Dropout) | fc layer only 1,026 params; dropout removed too many connections |
+| Split | Patient-ID disjoint | Prevents patient-level leakage between train/test |
+
+---
+
+## Dataset & Limitations
+
+The dataset (Goyal et al. 2019) originally contains **5,890 augmented images for infection** and **9,870 for ischaemia**. After removing rotated and masked variants and deduplicating by patient ID, only **1,447 unique images per task** remain.
+
+Key issues:
+
+- **Low data volume** — 1,012 train images per task is far from ideal for 11M-parameter models
+- **Poor image quality** — many images are low-resolution, poorly lit, or obstructed
+- **Subtle visual differences** — infected vs non-infected and ischaemic vs non-ischaemic wounds often look nearly identical, making classification difficult even for human experts
+- **Clinical gold standard requires tests** — diagnosing infection requires blood tests or wound cultures; ischaemia requires Doppler ultrasound or ABPI. Visual inspection alone is insufficient
+
+In medical screening, **false negatives are far more dangerous than false positives** — a missed infection or ischaemia can lead to amputation or sepsis. Models were saved by **highest recall** during training.
+
+**Best recall:** Infection 0.968 (4 missed out of 125), Ischaemia 0.875 (4 missed out of 32).
+
+> ⚠️ **Academic proof-of-concept only.** Not for clinical use. Needs larger datasets, multi-modal inputs, and clinical validation before deployment.
+
+---
+
+## Usage
+
+### Try Live
+
+[https://dfu-ensemble-classifier-khh2c3a8946wqh32efkn4h.streamlit.app/](https://dfu-ensemble-classifier-khh2c3a8946wqh32efkn4h.streamlit.app/)
+
+![App Screenshot](preview_image.png)
+
+### Run Locally
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+Upload a foot ulcer image or pick from **40 pre-labelled test samples**. App shows:
+
+- Infection / Ischaemia prediction with confidence
+- Wound type (1–4) with description
+- Suggestive treatment (dressing, antibiotic, surgical)
+- ✅/❌ ground truth comparison for test samples
 
 ### Programmatic Inference
 
@@ -125,41 +162,37 @@ for task in ["infection", "ischaemia"]:
     print(f"{task}: {pred} ({avg:.3f})")
 ```
 
-## Experiment Results
+### Wound Type Logic
 
-Threshold tuning was the highest-ROI change — no retraining needed, just moving the decision boundary. Ensemble further improved all metrics by averaging 5 independent models.
-
-| Exp | Change | Infection F1 | Ischaemia F1 |
-|-----|--------|:------------:|:------------:|
-| 1 | Baseline (random split, t=0.5) | 0.793 | 0.534 |
-| 2 | Patient-ID split + threshold tuning ✓ | 0.840 | 0.754 |
-| 3 | Freeze backbone ❌ | 0.819 | 0.727 |
-| 4 | Dropout(0.5) ❌ | 0.803 | 0.701 |
-| 5 | Focal Loss (γ=2.0) ❌ | 0.785 | 0.659 |
-| 6 | EfficientNet-B0 ❌ | 0.819 | 0.667 |
-| **7** | **5-model ensemble (seeds 42–46) ★** | **0.855** | **0.824** |
-
-### Best Configuration — Exp7
-
-| Task | Accuracy | Precision | Recall | F1 | AUC | Threshold |
-|------|:--------:|:---------:|:------:|:--:|:---:|:---------:|
-| Infection | 0.813 | 0.766 | **0.968** | **0.855** | **0.901** | ≥ 0.55 |
-| Ischaemia | 0.945 | 0.778 | **0.875** | **0.824** | **0.969** | ≥ 0.60 |
-
-Ensemble of 5 ResNet18 models (seeds 42–46) with softmax probability averaging. Only 4 missed infections out of 125 and 4 missed ischaemia out of 32.
+```python
+inf_pos = "Positive"   # from model
+isch_pos = "Positive"
+if inf_pos and isch_pos:     wt = 1
+if inf_pos and not isch_pos: wt = 2
+if not inf_pos and isch_pos: wt = 3
+if not inf_pos and not isch_pos: wt = 4
+```
 
 ---
 
-## Key Design Decisions
+## Repository Contents
 
-| Decision | Choice | Rationale |
-|----------|--------|-----------|
-| Backbone | ResNet18 (11M params) | EfficientNet-B0 too small; full fine-tune needed for wound features |
-| Ensemble | 5 models (seeds 42–46) | Smooths overfitting; recall +2.4%, AUC +4.1% |
-| Threshold | Tuned per task (0.55 / 0.60) | Ischaemia 6:1 imbalance suppresses probabilities below 0.5 |
-| Loss | CrossEntropy (not Focal) | Focal + balanced sampler over-corrected, flooded FP |
-| Regularization | None (no Dropout) | fc layer only 1,026 params; dropout removed too many connections |
-| Split | Patient-ID disjoint | Prevents patient-level leakage between train/test |
+```
+├── app.py                       # Streamlit web app
+├── models/                      # Pre-trained fp16 weights (5 seeds × 2 tasks)
+│   ├── infection_seed{42..46}_fp16.pt
+│   └── ischaemia_seed{42..46}_fp16.pt
+├── Test Images/                 # 40 labelled test samples (10 per class)
+│   ├── infection negative/
+│   ├── infection positive/
+│   ├── ischaemia negative/
+│   └── ischaemia positive/
+├── requirements.txt
+├── LICENSE
+└── README.md
+```
+
+Models tracked via [Git LFS](https://git-lfs.com). Clone with `git lfs pull` after checkout.
 
 ---
 
@@ -170,6 +203,12 @@ Ensemble of 5 ResNet18 models (seeds 42–46) with softmax probability averaging
 - scikit-learn ≥ 1.2
 - Pillow ≥ 10.0, numpy ≥ 1.24
 - streamlit ≥ 1.28
+
+---
+
+## License
+
+[MIT](LICENSE)
 
 ---
 
