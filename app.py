@@ -3,7 +3,7 @@ from PIL import Image
 import torch, torch.nn as nn
 from torchvision import transforms, models
 import numpy as np
-import os
+import os, glob
 
 st.set_page_config(page_title="DFU Classifier", layout="centered")
 st.title("Diabetic Foot Ulcer Classifier")
@@ -41,14 +41,9 @@ models_dict = load_models()
 if models_dict is None:
     st.stop()
 
-uploaded = st.file_uploader("Choose a foot ulcer image", type=["jpg", "jpeg", "png"])
-
-if uploaded:
-    img = Image.open(uploaded).convert("RGB")
-    st.image(img, width=300)
+def predict(img):
     img_t = val_tf(img).unsqueeze(0).to(DEVICE)
-
-    st.subheader("Results")
+    results = {}
     for task in ["infection", "ischaemia"]:
         probs = []
         for m in models_dict[task]:
@@ -57,4 +52,66 @@ if uploaded:
                 probs.append(p)
         avg_prob = np.mean(probs)
         pred = "Positive" if avg_prob >= THRESHOLDS[task] else "Negative"
-        st.markdown(f"**{task.capitalize()}**: {pred} (confidence: {avg_prob:.3f})")
+        results[task] = {"pred": pred, "confidence": avg_prob}
+    return results
+
+def parse_ground_truth(folder):
+    parts = folder.lower().split()
+    gt = {}
+    if "infection" in parts:
+        gt["infection"] = "Positive" if "positive" in parts else "Negative"
+    if "ischaemia" in parts:
+        gt["ischaemia"] = "Positive" if "positive" in parts else "Negative"
+    return gt
+
+TEST_DIR = "Test Images"
+test_samples = []
+if os.path.isdir(TEST_DIR):
+    for folder in sorted(os.listdir(TEST_DIR)):
+        folder_path = os.path.join(TEST_DIR, folder)
+        if os.path.isdir(folder_path):
+            gt = parse_ground_truth(folder)
+            for f in sorted(os.listdir(folder_path)):
+                if f.lower().endswith((".jpg", ".jpeg", ".png")):
+                    test_samples.append({
+                        "path": os.path.join(folder_path, f),
+                        "name": f,
+                        "folder": folder,
+                        "gt": gt
+                    })
+
+mode = st.radio("Image source", ["Upload", "Test sample"], horizontal=True)
+
+img = None
+ground_truth = {}
+
+if mode == "Upload":
+    uploaded = st.file_uploader("Choose a foot ulcer image", type=["jpg", "jpeg", "png"])
+    if uploaded:
+        img = Image.open(uploaded).convert("RGB")
+else:
+    if not test_samples:
+        st.warning("No test samples found in Test Images/")
+    else:
+        options = {f"[{s['folder']}] {s['name']}": s for s in test_samples}
+        selected = st.selectbox("Select a test image", list(options.keys()))
+        sample = options[selected]
+        img = Image.open(sample["path"]).convert("RGB")
+        ground_truth = sample["gt"]
+
+if img is not None:
+    col1, col2 = st.columns([1, 1])
+    with col1:
+        st.image(img, width=280)
+    with col2:
+        st.subheader("Results")
+        results = predict(img)
+        for task in ["infection", "ischaemia"]:
+            r = results[task]
+            pred_label = r["pred"]
+            conf = r["confidence"]
+            correct = ""
+            if task in ground_truth:
+                match = "✅" if pred_label == ground_truth[task] else "❌"
+                correct = f" {match} (actual: {ground_truth[task]})"
+            st.markdown(f"**{task.capitalize()}**: {pred_label} ({conf:.3f}){correct}")
