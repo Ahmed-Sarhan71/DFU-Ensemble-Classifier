@@ -1,6 +1,6 @@
 # DFU Ensemble Classifier
 
-[![Streamlit App](https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?logo=streamlit)](https://dfu-ensemble-classifier-khh2c3a8946wqh32efkn4h.streamlit.app/)
+<a href="https://dfu-ensemble-classifier-khh2c3a8946wqh32efkn4h.streamlit.app/" target="_blank"><img src="https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?logo=streamlit" alt="Streamlit App"></a>
 
 Deep learning system for classifying **Infection** and **Ischaemia** in Diabetic Foot Ulcer images using an ensemble of 5 ResNet18 models. Provides wound type (1–4) with suggestive treatment recommendations.
 
@@ -112,7 +112,7 @@ In medical screening, **false negatives are far more dangerous than false positi
 
 ### Try Live
 
-[https://dfu-ensemble-classifier-khh2c3a8946wqh32efkn4h.streamlit.app/](https://dfu-ensemble-classifier-khh2c3a8946wqh32efkn4h.streamlit.app/)
+<a href="https://dfu-ensemble-classifier-khh2c3a8946wqh32efkn4h.streamlit.app/" target="_blank">https://dfu-ensemble-classifier-khh2c3a8946wqh32efkn4h.streamlit.app/</a>
 
 ![App Screenshot](preview_image.png)
 
