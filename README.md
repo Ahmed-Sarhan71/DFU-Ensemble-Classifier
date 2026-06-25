@@ -79,7 +79,19 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Upload foot ulcer image or pick from **40 labelled test samples** (10 per class). App runs ensemble inference (5 models per task) and displays Positive/Negative with confidence. For test samples, ground truth is shown alongside prediction with ✅/❌ indicator.
+Upload foot ulcer image or pick from **40 labelled test samples** (10 per class). App runs ensemble inference (5 models per task) and displays:
+
+- **Assessment** — Infection/Ischaemia prediction with confidence, wound type (1–4), and ✅/❌ ground truth comparison for test samples
+- **Suggestive Treatment** — Recommended dressing material, antibiotics, and surgical procedure based on wound type
+
+### Wound Type Matrix
+
+| Type | Infection | Ischaemia |
+|:----:|:---------:|:---------:|
+| 1 | Positive | Positive |
+| 2 | Positive | Negative |
+| 3 | Negative | Positive |
+| 4 | Negative | Negative |
 
 ### Programmatic Inference
 

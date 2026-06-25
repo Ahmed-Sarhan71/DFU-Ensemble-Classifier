@@ -99,19 +99,66 @@ else:
         img = Image.open(sample["path"]).convert("RGB")
         ground_truth = sample["gt"]
 
+TREATMENT = {
+    1: {
+        "desc": "Infected – Ischaemic wound",
+        "dressing": "Foam, Alginate, Hydrofiber, Polymeric membrane",
+        "antibiotic": "May or may not based on underlying cause",
+        "surgical": "Find & treat underlying cause if necessary"
+    },
+    2: {
+        "desc": "Infected – Non Ischaemic wound",
+        "dressing": "Tulle, Hydrogel, Hydrocolloid, Silver dressing",
+        "antibiotic": "Yes",
+        "surgical": "Debridement may be needed"
+    },
+    3: {
+        "desc": "Non Infected – Ischaemic wound",
+        "dressing": "Alginate, Foam, Silver",
+        "antibiotic": "Yes",
+        "surgical": "Debridement may be needed"
+    },
+    4: {
+        "desc": "Non Infected – Non Ischaemic wound",
+        "dressing": "All types except silver, charcoal, special advanced",
+        "antibiotic": "No",
+        "surgical": "Ready for secondary wound closure. If small, continue dressing till heals"
+    }
+}
+
+def get_wound_type(inf, isch):
+    inf_pos = inf["pred"] == "Positive"
+    isch_pos = isch["pred"] == "Positive"
+    if inf_pos and isch_pos:
+        return 1
+    if inf_pos and not isch_pos:
+        return 2
+    if not inf_pos and isch_pos:
+        return 3
+    return 4
+
 if img is not None:
+    results = predict(img)
+    inf = results["infection"]
+    isch = results["ischaemia"]
+    wt = get_wound_type(inf, isch)
+    tx = TREATMENT[wt]
+
+    st.subheader("Assessment")
     col1, col2 = st.columns([1, 1])
     with col1:
         st.image(img, width=280)
     with col2:
-        st.subheader("Results")
-        results = predict(img)
-        for task in ["infection", "ischaemia"]:
-            r = results[task]
-            pred_label = r["pred"]
-            conf = r["confidence"]
+        for task, r in [("Infection", inf), ("Ischaemia", isch)]:
             correct = ""
-            if task in ground_truth:
-                match = "✅" if pred_label == ground_truth[task] else "❌"
-                correct = f" {match} (actual: {ground_truth[task]})"
-            st.markdown(f"**{task.capitalize()}**: {pred_label} ({conf:.3f}){correct}")
+            task_key = task.lower()
+            if task_key in ground_truth:
+                match = "✅" if r["pred"] == ground_truth[task_key] else "❌"
+                correct = f" {match} (actual: {ground_truth[task_key]})"
+            st.markdown(f"**{task}**: {r['pred']} ({r['confidence']:.3f}){correct}")
+        st.markdown(f"**Wound Type**: {wt} — {tx['desc']}")
+
+    st.subheader("Suggestive Treatment (Prognosis)")
+    st.markdown(f"**Dressing material**: {tx['dressing']}")
+    st.markdown(f"**Antibiotic**: {tx['antibiotic']}")
+    st.markdown(f"**Surgical procedure**: {tx['surgical']}")
